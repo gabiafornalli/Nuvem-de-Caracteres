@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuvem de Caracteres</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: black;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* Divisória desfocada do chão */
+        .ground-line {
+            position: absolute;
+            bottom: 100px;
+            width: 100%;
+            height: 2px;
+            background: rgba(211, 211, 211, 0.5);
+            box-shadow: 0 0 15px 5px rgba(211, 211, 211, 0.3);
+            filter: blur(2px);
+            z-index: 1;
+        }
+
+        /* Nuvem fofa e larga */
+        .cloud {
+            position: absolute;
+            top: 15%;
+            width: 180px; /* Aprox. 5cm dependendo da tela */
+            height: 60px;
+            background: white;
+            border-radius: 50px;
+            filter: blur(4px); /* Desfoque leve conforme pedido */
+            z-index: 10;
+            box-shadow: 0 0 20px white;
+        }
+
+        .cloud::after, .cloud::before {
+            content: '';
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+        }
+
+        .cloud::after {
+            width: 80px;
+            height: 80px;
+            top: -40px;
+            left: 30px;
+        }
+
+        .cloud::before {
+            width: 100px;
+            height: 100px;
+            top: -50px;
+            right: 20px;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cloud"></div>
+    <div class="ground-line"></div>
+    <canvas id="rainCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('rainCanvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const characters = '0123456789ABCDEF!@#$%&*+?';
+        const groundY = window.innerHeight - 100;
+        const drops = [];
+        const puddles = [];
+
+        class Drop {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                // Sai de dentro da área da nuvem (centralizada)
+                const cloudWidth = 180;
+                this.x = (canvas.width / 2 - cloudWidth / 2) + Math.random() * cloudWidth;
+                this.y = window.innerHeight * 0.15 + 20;
+                this.char = characters.charAt(Math.floor(Math.random() * characters.length));
+                this.fontSize = Math.floor(Math.random() * 12) + 10;
+                this.speed = Math.random() * 5 + 8; // Velocidade acelerada
+                this.gravity = 0.4;
+            }
+
+            update() {
+                this.speed += this.gravity;
+                this.y += this.speed;
+
+                if (this.y >= groundY) {
+                    puddles.push(new Puddle(this.x));
+                    this.reset();
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.font = `${this.fontSize}px Arial`;
+                ctx.fillText(this.char, this.x, this.y);
+            }
+        }
+
+        class Puddle {
+            constructor(x) {
+                this.x = x;
+                this.y = groundY;
+                this.width = 5;
+                this.maxWeight = Math.random() * 40 + 20;
+                this.opacity = 0.6;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.ellipse(this.x, this.y + 2, this.width, this.width/3, 0, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(173, 216, 230, ${this.opacity})`;
+                ctx.fill();
+                
+                // A poça cresce e depois some levemente
+                if (this.width < this.maxWeight) this.width += 0.5;
+                this.opacity -= 0.005;
+            }
+        }
+
+        // Criar gotas iniciais
+        for (let i = 0; i < 30; i++) {
+            drops.push(new Drop());
+        }
+
+        function animate() {
+            // Limpa o rastro, mantendo um fundo preto sólido
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Desenhar gotas
+            drops.forEach(drop => {
+                drop.update();
+                drop.draw();
+            });
+
+            // Desenhar poças
+            puddles.forEach((puddle, index) => {
+                puddle.draw();
+                if (puddle.opacity <= 0) {
+                    puddles.splice(index, 1);
+                }
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        animate();
+    </script>
+</body>
+</html>
